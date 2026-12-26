@@ -5,14 +5,15 @@ class GroupMembers {
   final Database _db;
 
   GroupMembers(this._db);
-
+// Переписать функции под left_at
   static void initTable(Database db) {
     db.execute('''
       CREATE TABLE IF NOT EXISTS group_members (
-        group_id INTEGER NOT NULL,
-        user_id INTEGER NOT NULL,
+        group_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('creator', 'admin', 'member')),
         invited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        left_at DATETIME NULL,
         PRIMARY KEY (group_id, user_id),
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
         FOREIGN KEY (group_id) REFERENCES groups (id) ON DELETE CASCADE
@@ -42,7 +43,7 @@ class GroupMembers {
     ''');
   }
 
-  bool create(int groupId, int userId, String role) {
+  bool create(String groupId, String userId, String role) {
     final stmt = _db.prepare(
       'INSERT INTO group_members (group_id, user_id, role) VALUES (?, ?, ?)'
     );
@@ -57,7 +58,7 @@ class GroupMembers {
     }
   }
 
-  bool delete(int groupId, int userId) {
+  bool delete(String groupId, String userId) {
     final stmt = _db.prepare(
       'DELETE FROM group_members WHERE group_id = ? AND user_id = ?'
     );
@@ -78,7 +79,7 @@ class GroupMembers {
     }
   }
 
-  Row? getById(int groupId, int userId) {
+  Row? getById(String groupId, String userId) {
     final stmt = _db.prepare(
       'SELECT * FROM group_members WHERE group_id = ? AND user_id = ? LIMIT 1'
     );
@@ -94,7 +95,7 @@ class GroupMembers {
     }
   }
 
-  bool changeRole(int groupId, int userId, String newRole) {
+  bool changeRole(String groupId, String userId, String newRole) {
     final String? oldRole = getById(groupId, userId)?['role'] as String?;
     if (oldRole == null) { 
       print('Error. Member\'s role wasn\'t changed. member ($groupId, $userId) wasn\'t found');

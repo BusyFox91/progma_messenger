@@ -50,17 +50,17 @@ void main(List<String> args) {
   print('Strart working...');
   DatabaseHelper dbHelper = createDatabase('data', 'messenger.db');
 
-  print('Create Busy_Fox: ${dbHelper.users.create('Busy_Fox', 'BF_Hash256', 'BF_salt')}');
+  print('Create Busy_Fox: ${dbHelper.users.create('AAA', 'Busy_Fox', 'BF_Hash256', 'BF_salt')}');
   print(dbHelper.users.getByUsername('Busy_Fox'));
-  int userId = dbHelper.users.getByUsername('Busy_Fox')?['id'] ?? 1;
+  String userId = dbHelper.users.getByUsername('Busy_Fox')?['id'];
   print('Busy_Fox\'s salt: ${dbHelper.users.getSalt(userId)}');
 
   print('Change username: ${dbHelper.users.changeUsername(userId, 'Busy_Fox_13')}');
   print('Change password_hash: ${dbHelper.users.changePassword(userId, 'BF_hash256_2')}');
   print(dbHelper.users.getByUsername('Busy_Fox_13'));
 
-  print('Create Busy_Fox: ${dbHelper.users.create('Busy_Fox', 'BF_Hash256', 'BF_salt')}');
-  dbHelper.users.changeUsername(2, 'Busy_Fox_13');
+  print('Create Busy_Fox: ${dbHelper.users.create('BBB', 'Busy_Fox', 'BF_Hash256', 'BF_salt')}');
+  // dbHelper.users.changeUsername(2, 'Busy_Fox_13');
 
   dbHelper.close();
   print('End working...');

@@ -11,19 +11,31 @@ class Sessions {
       CREATE TABLE IF NOT EXISTS sessions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         token TEXT UNIQUE NOT NULL,
-        user_id INTEGER NOT NULL,
+        user_id TEXT NOT NULL,
+        device_name TEXT NOT NULL,
+        ip_address TEXT NOT NULL,
         expires_at DATETIME NOT NULL,
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
       );
     ''');
+
+    db.execute('''
+      CREATE TRIGGER IF NOT EXISTS after_user_soft_delete
+      AFTER UPDATE OF deleted_since ON users
+      FOR EACH ROW
+      WHEN NEW.deleted_since IS NOT NULL
+      BEGIN
+          DELETE FROM sessions WHERE user_id = OLD.id;
+      END;
+    ''');
   }
 
-  bool create(int userId, String token, DateTime expiresAt) {
+  bool create(String userId, String userIp, String deviceName, String token, DateTime expiresAt) {
     final stmt = _db.prepare(
-      'INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)'
+      'INSERT INTO sessions (token, user_id, user_ip, user_name, expires_at) VALUES (?, ?, ?, ?, ?)'
     );
     try {
-      stmt.execute([token, userId, expiresAt.toIso8601String()]);
+      stmt.execute([token, userId, userIp, deviceName, expiresAt.toIso8601String()]);
       return true;
     } catch(e) {
       print('Session creation error:\n$e');

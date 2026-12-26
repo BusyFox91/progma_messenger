@@ -1,5 +1,6 @@
-//database_userss_helper.dart
+//database_users_helper.dart
 import 'package:sqlite3/sqlite3.dart';
+
 
 class Users {
   final Database _db;
@@ -9,7 +10,7 @@ class Users {
   static void initTable(Database db) {
     db.execute('''
       CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id TEXT PRIMARY KEY,
         username TEXT UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         password_salt TEXT NOT NULL,
@@ -19,12 +20,12 @@ class Users {
     ''');
   }
 
-  bool create(String username, String passwordHash, String salt) {
+  bool create(String userId, String username, String passwordHash, String salt) {
     final stmt = _db.prepare(
-      'INSERT INTO users (username, password_hash, password_salt) VALUES (?, ?, ?)'
+      'INSERT INTO users (id, username, password_hash, password_salt) VALUES (?, ?, ?, ?)'
     );
     try {
-      stmt.execute([username, passwordHash, salt]);
+      stmt.execute([userId, username, passwordHash, salt]);
       return true;
     } catch(e) {
       print('Error. User creation error:\n$e');
@@ -34,7 +35,7 @@ class Users {
     }
   }
 
-  bool markDeleted(int userId) {
+  bool markDeleted(String userId) {
     final Row? userRow = getById(userId);
     if (userRow == null) { 
       print('Error. User wasn\'t marked as deleted. userId $userId wasn\'t found');
@@ -55,20 +56,26 @@ class Users {
     }
   }
 
-  bool delete(int userId) {
+  bool delete(String userId) {
     final stmt = _db.prepare(
       'DELETE FROM users WHERE id = ?'
     );
+
     try {
+      _db.execute('BEGIN TRANSACTION;');
+
       stmt.execute([userId]);
       
       if(_db.updatedRows == 1) {
+        _db.execute('COMMIT;');
         return true;
       } else {
         print('Warning. No such user_id: $userId');
+        _db.execute('ROLLBACK;');
         return false;
       }
     } catch(e) {
+      _db.execute('ROLLBACK;');
       print('Error. User deletion error:\n$e');
       return false;
     } finally {
@@ -88,7 +95,7 @@ class Users {
     }
   }
 
-  Row? getById(int userId) {
+  Row? getById(String userId) {
     final stmt = _db.prepare(
       'SELECT * FROM users WHERE id = ? LIMIT 1'
     );
@@ -120,7 +127,7 @@ class Users {
     }
   }
 
-  String? getSalt(int userId) {
+  String? getSalt(String userId) {
     final ResultSet result = _db.select(
       'SELECT password_salt FROM users WHERE id = ?',
       [userId],
@@ -133,7 +140,7 @@ class Users {
     return result.first['password_salt'];
   }
 
-  bool changeUsername(int userId, String newUsername) {
+  bool changeUsername(String userId, String newUsername) {
     final String? oldUsername = getById(userId)?['username'] as String?;
     if (oldUsername == null) { 
       print('Error. Username wasn\'t changed. userId $userId wasn\'t found');
@@ -158,7 +165,7 @@ class Users {
     }
   }
 
-  bool changePassword(int userId, String newPasswordHash) {
+  bool changePassword(String userId, String newPasswordHash) {
     final String? oldPasswordHash = getById(userId)?['password_hash'] as String?;
     if (oldPasswordHash == null) { 
       print('Error. Password wasn\'t changed. userId $userId wasn\'t found');

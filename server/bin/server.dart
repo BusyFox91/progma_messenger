@@ -1,3 +1,4 @@
+// server.dart
 import 'dart:io';
 import 'dart:convert';
 
@@ -6,6 +7,13 @@ import 'package:shelf/shelf_io.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'package:server/database_helper.dart' as db_helper;
+
+// If port is busy use: bash: Stop-Process -Id (Get-NetTCPConnection -LocalPort 8080).OwningProcess -Force
+
+/*
+- Добавить генератор uuid
+*/
+
 // Configure routes.
 final _router = Router()
   ..get('/', _rootHandler)

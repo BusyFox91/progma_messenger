@@ -12,10 +12,13 @@ class Groups {
   static void initTable(Database db) {
     db.execute('''
       CREATE TABLE IF NOT EXISTS groups (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        type TEXT NOT NULL DEFAULT 'group' CHECK(type IN ('direct', 'group')),
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL DEFAULT 'group' CHECK(
+          (type = 'direct' AND name IS NULL AND creator_id IS NULL) OR 
+          (type = 'group' AND name IS NOT NULL AND creator_id IS NOT NULL)
+        ),
         name TEXT NULL,              -- NULL if type == 'direct'
-        creator_id INTEGER NULL,     -- NULL if type == 'direct'
+        creator_id TEXT NULL,     -- NULL if type == 'direct'
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         empty_since DATETIME NULL,
         FOREIGN KEY (creator_id) REFERENCES users (id) ON DELETE SET NULL
@@ -24,7 +27,7 @@ class Groups {
   }
 
 
-  bool create(String? groupName, int? creatorId, String type) {
+  bool create(String groupId, String? groupName, String? creatorId, String type) {
     if (groupName == '') {
       print('Error. Can\'t create group with empty name');
       return false;
@@ -40,17 +43,16 @@ class Groups {
       }
     }
     final stmt = _db.prepare(
-      'INSERT INTO groups (name, creator_id, type) VALUES (?, ?, ?)'
+      'INSERT INTO groups (id, name, creator_id, type) VALUES (?, ?, ?, ?)'
     );
     try {
       _db.execute('BEGIN TRANSACTION;');
 
-      stmt.execute([groupName, creatorId, type]);
+      stmt.execute([groupId, groupName, creatorId, type]);
       
       if (creatorId != null) {
-        final int newGroupId = _db.lastInsertRowId;
-        final bool memberCreationResult = _groupMembers.create(newGroupId, creatorId, 'creator');
-        if (!memberCreationResult) {throw Exception('Fail to create member \'creator\' to the group $newGroupId');}
+        final bool memberCreationResult = _groupMembers.create(groupId, creatorId, 'creator');
+        if (!memberCreationResult) {throw Exception('Fail to create member \'creator\' to the group $groupId');}
       }
       _db.execute('COMMIT;');
       return true;
@@ -64,7 +66,7 @@ class Groups {
     }
   }
 
-  bool delete(int groupId) {
+  bool delete(String groupId) {
     final stmt = _db.prepare(
       'DELETE FROM groups WHERE id = ?'
     );
@@ -97,7 +99,7 @@ class Groups {
     }
   }
   
-  Row? getById(int groupId) {
+  Row? getById(String groupId) {
     final stmt = _db.prepare(
       'SELECT * FROM groups WHERE id = ? LIMIT 1'
     );
@@ -114,7 +116,7 @@ class Groups {
   }
 
 
-  bool changeName(int groupId, String newGroupname) {
+  bool changeName(String groupId, String newGroupname) {
     final Row? groupRow = getById(groupId);
     if (groupRow == null) { 
       print('Error. Group\'s name wasn\'t changed. groupId $groupId wasn\'t found');
@@ -140,7 +142,7 @@ class Groups {
     }
   }
 
-  bool changeCreatorId(int groupId, int newCreatorId) {
+  bool changeCreatorId(String groupId, String newCreatorId) {
     final Row? groupRow = getById(groupId);
     if (groupRow == null) { 
       print('Error. Group creator_id wasn\'t changed. groupId $groupId wasn\'t found');
